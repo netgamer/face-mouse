@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Mouse — hands-free Android cursor driven by head and mouth</title>
+<meta name="description" content="Open-source Android app that turns head movement into a cursor and a mouth gesture into a click. 100% on-device ML Kit, zero internet permission, MIT licensed.">
+<meta name="theme-color" content="#F4F6FA">
+<link rel="icon" type="image/png" href="assets/face-mouse-v4-icon.png">
+<link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="apple-touch-icon" href="assets/face-mouse-v4-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Face Mouse — hands-free Android cursor">
+<meta property="og:description" content="Move with your head. Click with your mouth. Open source, 100% on-device, zero internet permission.">
+<meta property="og:image" content="https://netgamer.github.io/face-mouse/assets/face-mouse-v4-home.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  /* Self-hosted Inter (variable, latin + latin-ext) — no third-party requests. */
+  @font-face{
+    font-family:"Inter";
+    font-style:normal;
+    font-weight:100 900;
+    font-display:swap;
+    src:url("assets/fonts/inter-latin.woff2") format("woff2");
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  }
+  @font-face{
+    font-family:"Inter";
+    font-style:normal;
+    font-weight:100 900;
+    font-display:swap;
+    src:url("assets/fonts/inter-latin-ext.woff2") format("woff2");
+    unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF;
+  }
+  :root{
+    --bg:#F4F6FA;
+    --surface:#FFFFFF;
+    --surface-soft:#F8FAFD;
+    --line:#EDF0F5;
+    --line-strong:#E3E8F0;
+    --text:#191F28;
+    --sub:#6B7684;
+    --weak:#9AA3B0;
+    --accent:#12B886;
+    --accent-dark:#0B8A63;
+    --accent-soft:#E6F7F0;
+    --blue:#4E7CF6;
+    --amber:#F2A33C;
+    --ink:#0F1B2A;
+    --shadow-sm:0 1px 2px rgba(15,27,42,.04), 0 2px 8px rgba(15,27,42,.05);
+    --shadow-md:0 2px 4px rgba(15,27,42,.04), 0 12px 32px rgba(15,27,42,.08);
+    --shadow-lg:0 8px 20px rgba(15,27,42,.06), 0 32px 70px rgba(15,27,42,.14);
+    --radius:24px;
+    --max:1140px;
+    --font:"Inter","Pretendard",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:var(--font);
+    color:var(--text);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.55;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%;display:block}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ---------- header ---------- */
+  .site-header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(244,246,250,.82);
+    backdrop-filter:saturate(160%) blur(14px);
+    -webkit-backdrop-filter:saturate(160%) blur(14px);
+    border-bottom:1px solid rgba(227,232,240,.7);
+  }
+  .header-inner{display:flex;align-items:center;gap:20px;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:17px}
+  .brand img{width:30px;height:30px;border-radius:9px;box-shadow:0 2px 6px rgba(18,184,134,.35)}
+  .nav{display:flex;gap:26px;margin-left:auto;font-size:14px;color:var(--sub);font-weight:500}
+  .nav a:hover{color:var(--text)}
+  .lang{
+    display:flex;gap:2px;padding:3px;border-radius:999px;
+    background:#E9EDF4;border:1px solid var(--line-strong);
+  }
+  .lang button{
+    border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:600;
+    color:var(--sub);padding:5px 11px;border-radius:999px;cursor:pointer;transition:.18s;
+  }
+  .lang button.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+  .header-cta{
+    display:inline-flex;align-items:center;gap:7px;
+    background:var(--ink);color:#fff;font-size:13px;font-weight:600;
+    padding:9px 15px;border-radius:999px;transition:transform .18s, box-shadow .18s;
+    box-shadow:0 2px 8px rgba(15,27,42,.18);
+  }
+  .header-cta:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,27,42,.24)}
+  @media (max-width:860px){.nav{display:none}.header-cta{display:none}}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;padding:72px 0 84px;overflow:hidden}
+  .hero::before{
+    content:"";position:absolute;inset:-20% -10% auto -10%;height:640px;z-index:0;
+    background:
+      radial-gradient(48% 55% at 18% 30%, rgba(18,184,134,.16), transparent 70%),
+      radial-gradient(42% 50% at 82% 18%, rgba(78,124,246,.13), transparent 72%),
+      radial-gradient(40% 40% at 60% 70%, rgba(242,163,60,.10), transparent 70%);
+    filter:blur(6px);
+  }
+  .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--surface);border:1px solid var(--line-strong);
+    padding:6px 13px 6px 8px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--sub);
+    box-shadow:var(--shadow-sm);
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(18,184,134,.16)}
+  h1{
+    font-size:clamp(38px,4.6vw,60px);
+    line-height:1.06;letter-spacing:-.035em;font-weight:800;
+    margin:20px 0 18px;
+  }
+  h1 .accent{color:var(--accent-dark)}
+  .lede{font-size:17px;color:var(--sub);max-width:520px;margin:0 0 28px}
+  .lede strong{color:var(--text);font-weight:600}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    font-size:14.5px;font-weight:650;padding:13px 22px;border-radius:14px;
+    transition:transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s, background .18s;
+    border:1px solid transparent;white-space:nowrap;
+  }
+  .btn svg{width:17px;height:17px}
+  .btn-primary{
+    background:linear-gradient(180deg,#17C593,#0FAE7D);
+    color:#fff;box-shadow:0 6px 16px rgba(18,184,134,.32), inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(18,184,134,.38), inset 0 1px 0 rgba(255,255,255,.28)}
+  .btn-ghost{background:var(--surface);border-color:var(--line-strong);color:var(--text);box-shadow:var(--shadow-sm)}
+  .btn-ghost:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:22px;font-size:12.5px;color:var(--weak);font-weight:500}
+  .hero-meta span{display:inline-flex;align-items:center;gap:6px}
+  .hero-meta .tick{color:var(--accent-dark);font-weight:700}
+
+  .hero-visual{position:relative;display:flex;justify-content:center}
+  .phone{
+    position:relative;width:300px;aspect-ratio:1080/2400;
+    background:#0E1418;border-radius:38px;padding:9px;
+    box-shadow:var(--shadow-lg);
+    transform:rotate(-2deg);
+    transition:transform .5s cubic-bezier(.2,.8,.3,1);
+  }
+  .phone:hover{transform:rotate(0) translateY(-4px)}
+  .phone img{width:100%;height:100%;border-radius:30px;object-fit:cover;object-position:top}
+  .phone::after{
+    content:"";position:absolute;top:16px;left:50%;transform:translateX(-50%);
+    width:76px;height:5px;border-radius:999px;background:rgba(15,27,42,.12);
+  }
+  .float-card{
+    position:absolute;background:var(--surface);border:1px solid var(--line);
+    border-radius:16px;padding:11px 14px;box-shadow:var(--shadow-md);
+    font-size:12px;font-weight:600;display:flex;gap:10px;align-items:center;
+  }
+  .float-card .label{color:var(--weak);font-weight:500;font-size:11px;display:block;letter-spacing:.01em}
+  .float-card .value{font-size:16px;letter-spacing:-.02em}
+  .card-mouth{left:-14px;bottom:118px;animation:bob 5.5s ease-in-out infinite}
+  .card-click{right:-10px;top:96px;animation:bob 6.5s ease-in-out .8s infinite}
+  .bar{width:64px;height:5px;border-radius:99px;background:#E9EDF4;overflow:hidden}
+  .bar i{display:block;height:100%;width:28%;background:var(--accent);border-radius:99px}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  .cursor-demo{
+    position:absolute;right:44px;bottom:210px;width:26px;height:26px;border-radius:50%;
+    background:radial-gradient(circle,#12B886 0 30%,#fff 32% 47%,#12B886 49% 62%,rgba(255,255,255,0) 64%);
+    box-shadow:0 0 0 1px rgba(18,184,134,.35), 0 6px 18px rgba(18,184,134,.35);
+    animation:drift 7s ease-in-out infinite;
+  }
+  @keyframes drift{0%,100%{transform:translate(0,0)}35%{transform:translate(-26px,-34px)}70%{transform:translate(12px,-14px)}}
+
+  /* ---------- section shell ---------- */
+  section{position:relative}
+  .section{padding:84px 0}
+  .section-head{max-width:660px;margin-bottom:44px}
+  .kicker{
+    display:inline-block;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--accent-dark);margin-bottom:12px;
+  }
+  h2{font-size:clamp(27px,3vw,38px);line-height:1.14;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
+  .section-head p{margin:0;color:var(--sub);font-size:15.5px}
+
+  /* ---------- pipeline ---------- */
+  .pipeline{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0))}
+  .flow{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;
+    position:relative;
+  }
+  .node{
+    position:relative;background:var(--surface);border:1px solid var(--line);
+    border-radius:18px;padding:18px 16px 16px;box-shadow:var(--shadow-sm);
+    animation:glow 5.4s ease-in-out infinite;
+  }
+  .node:nth-child(2){animation-delay:.28s}
+  .node:nth-child(3){animation-delay:.56s}
+  .node:nth-child(4){animation-delay:.84s}
+  .node:nth-child(5){animation-delay:1.12s}
+  @keyframes glow{
+    0%,72%,100%{border-color:var(--line);box-shadow:var(--shadow-sm)}
+    12%,26%{border-color:rgba(18,184,134,.55);box-shadow:0 0 0 4px rgba(18,184,134,.10), var(--shadow-md)}
+  }
+  .node .num{
+    width:24px;height:24px;border-radius:8px;background:var(--accent-soft);color:var(--accent-dark);
+    font-size:12px;font-weight:800;display:grid;place-items:center;margin-bottom:12px;
+  }
+  .node h3{font-size:14.5px;margin:0 0 6px;letter-spacing:-.01em}
+  .node p{margin:0;font-size:12.5px;color:var(--sub)}
+  .node code{font-family:var(--mono);font-size:11.5px;color:var(--accent-dark);background:var(--accent-soft);padding:1px 5px;border-radius:6px}
+  .node::after{
+    content:"";position:absolute;top:50%;right:-12px;width:12px;height:2px;
+    background:linear-gradient(90deg,var(--line-strong),rgba(18,184,134,.5));
+  }
+  .node:last-child::after{display:none}
+
+  .click-strip{
+    margin-top:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 20px;
+    box-shadow:var(--shadow-sm);
+  }
+  .click-strip .title{
+    font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--weak);
+    margin-right:6px;
+  }
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;
+    background:var(--surface-soft);border:1px solid var(--line-strong);border-radius:999px;
+    padding:7px 13px;color:var(--text);
+  }
+  .chip.on{background:var(--accent-soft);border-color:rgba(18,184,134,.35);color:var(--accent-dark)}
+  .chip .k{font-family:var(--mono);font-size:11.5px;opacity:.75;font-weight:500}
+  .arrow-sm{color:var(--weak);font-size:13px}
+
+  /* ---------- features ---------- */
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 24px;box-shadow:var(--shadow-sm);
+    transition:transform .25s cubic-bezier(.2,.8,.3,1), box-shadow .25s;
+  }
+  .card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md)}
+  .icon{
+    width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:16px;
+    background:var(--accent-soft);color:var(--accent-dark);
+  }
+  .icon.blue{background:#EEF4FF;color:var(--blue)}
+  .icon.amber{background:#FFF3E0;color:#C97B12}
+  .icon svg{width:22px;height:22px}
+  .card h3{font-size:16.5px;margin:0 0 8px;letter-spacing:-.015em}
+  .card p{margin:0;font-size:14px;color:var(--sub)}
+
+  /* ---------- screens ---------- */
+  .screens{background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.75))}
+  .shot-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;align-items:start}
+  .shot{text-align:center}
+  .shot .phone{
+    width:100%;max-width:240px;margin:0 auto;transform:none;border-radius:30px;padding:7px;
+    box-shadow:var(--shadow-md);
+  }
+  .shot .phone img{border-radius:24px}
+  .shot .phone::after{display:none}
+  .shot figcaption{margin-top:14px;font-size:12.5px;color:var(--sub);font-weight:600}
+  .shot figcaption span{display:block;font-weight:400;color:var(--weak);font-size:11.5px;margin-top:2px}
+
+  /* ---------- privacy ---------- */
+  .privacy-panel{
+    position:relative;overflow:hidden;
+    background:radial-gradient(120% 140% at 88% -10%, #123227 0%, #0F1B2A 46%, #0B1420 100%);
+    border-radius:32px;padding:52px;color:#fff;
+    box-shadow:var(--shadow-lg);
+  }
+  .privacy-panel::before{
+    content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;
+    background:radial-gradient(circle,rgba(18,184,134,.42),transparent 65%);filter:blur(12px);
+  }
+  .privacy-grid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+  .privacy-panel .kicker{color:#5EE0B4}
+  .privacy-panel h2{color:#fff;margin-bottom:12px}
+  .privacy-panel p{color:#B7C4D4;font-size:15px;margin:0 0 14px}
+  .privacy-panel p strong{color:#fff;font-weight:600}
+  .stat{
+    display:flex;align-items:baseline;gap:12px;margin-bottom:18px;
+  }
+  .stat .big{
+    font-size:78px;line-height:.9;font-weight:800;letter-spacing:-.05em;
+    background:linear-gradient(180deg,#8AF3D2,#12B886);-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .stat .cap{font-size:14px;color:#9FB0C2;font-weight:600;line-height:1.3}
+  .perm-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  .perm-list li{
+    display:flex;gap:12px;align-items:flex-start;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);
+    border-radius:14px;padding:12px 14px;font-size:13px;color:#C8D4E2;
+  }
+  .perm-list li b{color:#fff;font-weight:600;min-width:112px;display:inline-block}
+  .perm-list li .no{
+    color:#6EE7B7;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;min-width:112px;
+  }
+  .code-card{
+    background:rgba(6,12,20,.72);border:1px solid rgba(255,255,255,.10);border-radius:16px;
+    padding:18px 20px;font-family:var(--mono);font-size:12px;line-height:1.85;color:#B7C4D4;
+    overflow-x:auto;margin-top:18px;
+  }
+  .code-card .tag{color:#7DD3FC}
+  .code-card .attr{color:#FCD34D}
+  .code-card .val{color:#86EFAC}
+  .code-card .cmt{color:#5B6B7C}
+
+  /* ---------- stack ---------- */
+  .stack-list{display:flex;flex-wrap:wrap;gap:10px}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;
+    padding:9px 16px;font-size:13px;font-weight:600;color:var(--text);box-shadow:var(--shadow-sm);
+  }
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:block}
+  .pill.alt i{background:var(--blue)}
+  .pill.warm i{background:var(--amber)}
+
+  /* ---------- install ---------- */
+  .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;counter-reset:step}
+  .step{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 24px;box-shadow:var(--shadow-sm);
+  }
+  .step .n{
+    display:grid;place-items:center;width:30px;height:30px;border-radius:10px;
+    background:var(--accent);color:#fff;font-size:13px;font-weight:800;margin-bottom:14px;
+    box-shadow:0 4px 10px rgba(18,184,134,.3);
+  }
+  .step h3{font-size:15.5px;margin:0 0 8px}
+  .step p{margin:0;font-size:13.5px;color:var(--sub)}
+  .step code{font-family:var(--mono);font-size:12px;background:var(--surface-soft);border:1px solid var(--line);padding:2px 6px;border-radius:6px}
+  .install-note{
+    margin-top:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+    background:var(--accent-soft);border:1px solid rgba(18,184,134,.22);border-radius:16px;
+    padding:14px 18px;font-size:13.5px;color:#0A6B4E;font-weight:500;
+  }
+
+  /* ---------- footer ---------- */
+  .site-footer{border-top:1px solid var(--line-strong);padding:44px 0 56px;margin-top:20px}
+  .footer-grid{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .footer-brand{display:flex;align-items:center;gap:10px;font-weight:700}
+  .footer-brand img{width:26px;height:26px;border-radius:8px}
+  .footer-links{display:flex;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--sub);font-weight:500}
+  .footer-links a:hover{color:var(--text)}
+  .footer-note{margin:22px 0 0;font-size:12px;color:var(--weak);line-height:1.7}
+  .footer-note code{font-family:var(--mono);font-size:11.5px}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1020px){
+    .hero-grid{grid-template-columns:1fr;gap:44px}
+    .hero-visual{order:2}
+    .phone{width:270px}
+    .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .node::after{display:none}
+    .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .shot-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}
+    .privacy-grid{grid-template-columns:1fr;gap:30px}
+    .steps{grid-template-columns:1fr}
+  }
+  @media (max-width:620px){
+    .section{padding:60px 0}
+    .wrap{padding:0 18px}
+    .hero{padding:44px 0 64px}
+    h1{font-size:36px}
+    .lede{font-size:15.5px}
+    .header-inner{height:58px;gap:12px}
+    .brand span{display:inline;font-size:15px}
+    .lang{margin-left:auto}
+    .flow{grid-template-columns:1fr}
+    .cards{grid-template-columns:1fr}
+    .privacy-panel{padding:30px 22px;border-radius:24px}
+    .stat .big{font-size:60px}
+    .float-card{padding:9px 11px}
+    .card-mouth{left:-6px;bottom:88px}
+    .card-click{right:-4px;top:70px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top">
+      <img src="assets/face-mouse-v4-icon.png" alt="Face Mouse icon">
+      <span>Face Mouse</span>
+    </a>
+    <nav class="nav">
+      <a href="#pipeline" data-en="How it works" data-ko="동작 원리">How it works</a>
+      <a href="#features" data-en="Features" data-ko="기능">Features</a>
+      <a href="#privacy" data-en="Privacy" data-ko="개인정보">Privacy</a>
+      <a href="#install" data-en="Install" data-ko="설치">Install</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-setlang="en" class="active">EN</button>
+      <button type="button" data-setlang="ko">한국어</button>
+    </div>
+    <a class="header-cta" href="https://github.com/netgamer/face-mouse/releases/latest">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M5 21h14"/></svg>
+      <span data-en="Download" data-ko="다운로드">Download</span>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow"><i class="dot"></i><span data-en="Open source · MIT · Android 8.0+" data-ko="오픈소스 · MIT · Android 8.0+">Open source · MIT · Android 8.0+</span></span>
+        <h1 data-en="Move with your head.<br><span class='accent'>Click with your mouth.</span>" data-ko="고개로 움직이고,<br><span class='accent'>입으로 클릭하세요.</span>">Move with your head.<br><span class="accent">Click with your mouth.</span></h1>
+        <p class="lede" data-en="Face Mouse turns any Android phone into a hands-free mouse. Prop it up and the front camera reads your head rotation to steer a cursor across <strong>every app</strong> — then a simple open-and-close of your mouth taps wherever you are pointing." data-ko="얼굴 마우스는 안드로이드 폰을 손을 쓰지 않는 마우스로 바꿉니다. 폰을 세워 두면 전면 카메라가 고개 움직임을 읽어 <strong>모든 앱 위에서</strong> 커서를 움직이고, 입을 벌렸다 다물면 그 자리를 터치합니다.">Face Mouse turns any Android phone into a hands-free mouse. Prop it up and the front camera reads your head rotation to steer a cursor across <strong>every app</strong> — then a simple open-and-close of your mouth taps wherever you are pointing.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/netgamer/face-mouse/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5L16.5 11"/><path d="M5 20h14"/></svg>
+            <span data-en="Download APK · 1.0.3" data-ko="APK 다운로드 · 1.0.3">Download APK · 1.0.3</span>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/netgamer/face-mouse">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.32-3.78-1.32-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.68.08-.68 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.55 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.08 1.15a10.6 10.6 0 0 1 5.61 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.31-2.63 5.26-5.13 5.54.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></svg>
+            <span data-en="Star on GitHub" data-ko="GitHub에서 Star">Star on GitHub</span>
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span><span class="tick">✓</span><span data-en="100% on-device" data-ko="100% 온디바이스">100% on-device</span></span>
+          <span><span class="tick">✓</span><span data-en="Zero internet permission" data-ko="인터넷 권한 없음">Zero internet permission</span></span>
+          <span><span class="tick">✓</span><span data-en="99 unit tests" data-ko="단위 테스트 99개">99 unit tests</span></span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="phone">
+          <img src="assets/face-mouse-v4-home.png" alt="Face Mouse home screen with power toggle and permission cards" width="1080" height="2400">
+        </div>
+        <div class="cursor-demo" aria-hidden="true"></div>
+        <div class="float-card card-mouth">
+          <div>
+            <span class="label" data-en="MOUTH RATIO" data-ko="입 벌림">MOUTH RATIO</span>
+            <span class="value">0.021</span>
+          </div>
+          <div class="bar" aria-hidden="true"><i></i></div>
+        </div>
+        <div class="float-card card-click">
+          <div>
+            <span class="label" data-en="CLICKS" data-ko="클릭">CLICKS</span>
+            <span class="value">3</span>
+          </div>
+          <span class="dot" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section class="section pipeline" id="pipeline">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-en="Cursor pipeline" data-ko="커서 파이프라인">Cursor pipeline</span>
+        <h2 data-en="A cursor that stays still when you do" data-ko="가만히 있으면 움직이지 않는 커서">A cursor that stays still when you do</h2>
+        <p data-en="Raw head angles jitter by fractions of a degree. Three stages turn them into a cursor that is rock-still at rest and follows a deliberate turn within about 0.2 s." data-ko="원본 고개 각도는 1도도 안 되게 흔들립니다. 세 단계를 거쳐 정지 상태에서는 바위처럼 고정되고, 의도적으로 돌리면 0.2초 안에 따라오는 커서를 만듭니다.">Raw head angles jitter by fractions of a degree. Three stages turn them into a cursor that is rock-still at rest and follows a deliberate turn within about 0.2 s.</p>
+      </div>
+
+      <div class="flow">
+        <div class="node">
+          <div class="num">1</div>
+          <h3 data-en="Head pose" data-ko="고개 자세">Head pose</h3>
+          <p data-en="Front camera at 960×720; ML Kit contours give Euler yaw and pitch." data-ko="전면 카메라 960×720, ML Kit 윤곽선이 좌우·상하 각도를 줍니다.">Front camera at 960×720; ML Kit contours give Euler yaw and pitch.</p>
+        </div>
+        <div class="node">
+          <div class="num">2</div>
+          <h3 data-en="Median filter" data-ko="중앙값 필터">Median filter</h3>
+          <p data-en="5-frame median per axis drops one-frame detection spikes." data-ko="축마다 5프레임 중앙값으로 한 프레임짜리 스파이크를 제거합니다.">5-frame median per axis drops one-frame detection spikes.</p>
+        </div>
+        <div class="node">
+          <div class="num">3</div>
+          <h3 data-en="One-Euro filter" data-ko="One-Euro 필터">One-Euro filter</h3>
+          <p data-en="Cutoff rises with speed: <code>0.30 Hz</code> at rest, faster while turning." data-ko="속도에 따라 컷오프가 올라갑니다: 정지 <code>0.30 Hz</code>, 회전 시 더 빠르게.">Cutoff rises with speed: <code>0.30 Hz</code> at rest, faster while turning.</p>
+        </div>
+        <div class="node">
+          <div class="num">4</div>
+          <h3 data-en="Dead zone" data-ko="데드존">Dead zone</h3>
+          <p data-en="Hysteresis: move at <code>1.2%</code>, stop at <code>0.6%</code>. No drift, no chatter." data-ko="히스테리시스: <code>1.2%</code> 에서 출발, <code>0.6%</code> 에서 정지. 흔들림도 채터링도 없습니다.">Hysteresis: move at <code>1.2%</code>, stop at <code>0.6%</code>. No drift, no chatter.</p>
+        </div>
+        <div class="node">
+          <div class="num">5</div>
+          <h3 data-en="Cursor" data-ko="커서">Cursor</h3>
+          <p data-en="Drawn in an accessibility overlay above every app, plus tap injection." data-ko="모든 앱 위 접근성 오버레이에 그려지고, 같은 자리에 터치를 넣습니다.">Drawn in an accessibility overlay above every app, plus tap injection.</p>
+        </div>
+      </div>
+
+      <div class="click-strip">
+        <span class="title" data-en="Click detection" data-ko="클릭 판정">Click detection</span>
+        <span class="chip"><span data-en="Mouth contour" data-ko="입술 윤곽선">Mouth contour</span> <span class="k">ratio</span></span>
+        <span class="arrow-sm" aria-hidden="true">→</span>
+        <span class="chip on"><span data-en="Open" data-ko="벌림">Open</span> <span class="k">≥0.075 · 100ms</span></span>
+        <span class="arrow-sm" aria-hidden="true">→</span>
+        <span class="chip on"><span data-en="Close" data-ko="다묾">Close</span> <span class="k">&lt;0.045</span></span>
+        <span class="arrow-sm" aria-hidden="true">→</span>
+        <span class="chip"><span data-en="Tap" data-ko="터치">Tap</span> <span class="k">+700ms</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-en="Features" data-ko="기능">Features</span>
+        <h2 data-en="Built for the situations a hand cannot reach" data-ko="손이 닿지 않는 순간을 위해">Built for the situations a hand cannot reach</h2>
+        <p data-en="Washing dishes, holding a baby, recovering from an injury, or living with limited hand mobility — the phone on a stand becomes the input device." data-ko="설거지 중, 아기를 안고 있을 때, 부상 회복 중이거나 손을 쓰기 어려울 때 — 거치대에 세운 폰이 입력 장치가 됩니다.">Washing dishes, holding a baby, recovering from an injury, or living with limited hand mobility — the phone on a stand becomes the input device.</p>
+      </div>
+
+      <div class="cards">
+        <article class="card">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/><path d="M17.5 5.5 20 3"/></svg>
+          </div>
+          <h3 data-en="Head-tracked cursor" data-ko="고개 추적 커서">Head-tracked cursor</h3>
+          <p data-en="Yaw and pitch become a normalized 0–1 position, drawn as a white disc with a teal double ring and reticle." data-ko="좌우·상하 각도가 0~1 좌표가 되어 흰 원판과 청록 이중 링, 조준 눈금 커서로 그려집니다.">Yaw and pitch become a normalized 0–1 position, drawn as a white disc with a teal double ring and reticle.</p>
+        </article>
+
+        <article class="card">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9c0-2 1.6-3.5 3.6-3.5H16A4 4 0 0 1 20 9.5"/><path d="M4 15c0 2 1.6 3.5 3.6 3.5H16A4 4 0 0 0 20 14.5"/><path d="M9 6v12"/></svg>
+          </div>
+          <h3 data-en="Mouth-gesture click" data-ko="입 벌림 클릭">Mouth-gesture click</h3>
+          <p data-en="Open for at least 100 ms, then close: exactly one tap. A 2 s yawn or a 66 ms flick is ignored, and a 700 ms cooldown prevents doubles." data-ko="100ms 이상 벌렸다가 다물면 정확히 한 번 터치. 2초 하품이나 66ms 튐은 무시하고, 700ms 쿨다운으로 두 번 클릭을 막습니다.">Open for at least 100 ms, then close: exactly one tap. A 2 s yawn or a 66 ms flick is ignored, and a 700 ms cooldown prevents doubles.</p>
+        </article>
+
+        <article class="card">
+          <div class="icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m9 9 2 2 4-4"/></svg>
+          </div>
+          <h3 data-en="Above every app" data-ko="모든 앱 위에서">Above every app</h3>
+          <p data-en="An accessibility overlay draws the cursor and panel over browsers, messengers and video players, and injects the tap where you aim." data-ko="접근성 오버레이가 브라우저·메신저·동영상 위에 커서와 패널을 그리고, 조준한 자리에 터치를 넣습니다.">An accessibility overlay draws the cursor and panel over browsers, messengers and video players, and injects the tap where you aim.</p>
+        </article>
+
+        <article class="card">
+          <div class="icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3"/><path d="M12 18v3"/><circle cx="12" cy="12" r="4.2"/><path d="M3.5 12h2.2M18.3 12h2.2"/></svg>
+          </div>
+          <h3 data-en="Keeps tracking in the background" data-ko="앱을 벗어나도 추적">Keeps tracking in the background</h3>
+          <p data-en="A camera-type foreground service keeps the front camera analysing while you use other apps — the Android 14+ requirement, handled." data-ko="camera 타입 포그라운드 서비스가 다른 앱을 쓰는 동안에도 전면 카메라 분석을 유지합니다. Android 14+ 요구사항을 충족합니다.">A camera-type foreground service keeps the front camera analysing while you use other apps — the Android 14+ requirement, handled.</p>
+        </article>
+
+        <article class="card">
+          <div class="icon amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l4-6 4 3 4-7 4 5"/><path d="M3 21h18"/></svg>
+          </div>
+          <h3 data-en="Auto zero point" data-ko="자동 영점">Auto zero point</h3>
+          <p data-en="The first 8 frames become your neutral pose, and the panel's Zero button re-centres instantly when you shift in your seat." data-ko="처음 8프레임을 평균 내어 영점으로 잡고, 자세가 바뀌면 패널의 영점 버튼으로 즉시 다시 맞춥니다.">The first 8 frames become your neutral pose, and the panel's Zero button re-centres instantly when you shift in your seat.</p>
+        </article>
+
+        <article class="card">
+          <div class="icon amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.1" fill="currentColor" stroke="none" opacity=".18"/><circle cx="9" cy="6" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="18" r="2.1"/></svg>
+          </div>
+          <h3 data-en="Tune it, then verify it" data-ko="조절하고 바로 확인">Tune it, then verify it</h3>
+          <p data-en="Cursor speed, smoothing and mouth sensitivity are sliders; the Test tab shows live mouth ratio, threshold, angles and click count without enabling accessibility." data-ko="커서 속도·떨림 방지·입 벌림 민감도는 슬라이더입니다. 테스트 탭은 접근성을 켜지 않아도 실시간 입 벌림 수치·기준값·각도·클릭 수를 보여 줍니다.">Cursor speed, smoothing and mouth sensitivity are sliders; the Test tab shows live mouth ratio, threshold, angles and click count without enabling accessibility.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREENS -->
+  <section class="section screens" id="screens">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-en="Screens" data-ko="화면">Screens</span>
+        <h2 data-en="Four screens, one job" data-ko="네 개의 화면, 하나의 목적">Four screens, one job</h2>
+        <p data-en="A calm, light interface with a single power control — everything else is a live number you can check." data-ko="전원 하나를 중심으로 한 밝고 차분한 화면. 나머지는 모두 확인할 수 있는 실시간 수치입니다.">A calm, light interface with a single power control — everything else is a live number you can check.</p>
+      </div>
+      <div class="shot-row">
+        <figure class="shot">
+          <div class="phone"><img src="assets/face-mouse-v4-home.png" alt="Home tab: power toggle, camera and accessibility cards, mouth ratio" loading="lazy"></div>
+          <figcaption><span data-en="Home" data-ko="홈">Home</span><span data-en="Power, permissions, live bento" data-ko="전원·권한·실시간 벤토">Power, permissions, live bento</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone"><img src="assets/face-mouse-v4-test.png" alt="Test tab: cursor pad, mouth ratio and click tiles" loading="lazy"></div>
+          <figcaption><span data-en="Test" data-ko="테스트">Test</span><span data-en="Cursor pad, ratio, clicks" data-ko="커서 패드·수치·클릭 수">Cursor pad, ratio, clicks</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone"><img src="assets/face-mouse-v4-settings.png" alt="Settings tab: speed, smoothing, mouth sensitivity, mirror" loading="lazy"></div>
+          <figcaption><span data-en="Settings" data-ko="설정">Settings</span><span data-en="Speed, smoothing, sensitivity" data-ko="속도·떨림 방지·민감도">Speed, smoothing, sensitivity</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <div class="phone"><img src="assets/face-mouse-v4-overlay.png" alt="Cursor and floating panel over a video app" loading="lazy"></div>
+          <figcaption><span data-en="Overlay" data-ko="오버레이">Overlay</span><span data-en="Cursor + panel over any app" data-ko="어떤 앱 위에도 커서와 패널">Cursor + panel over any app</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIVACY -->
+  <section class="section" id="privacy">
+    <div class="wrap">
+      <div class="privacy-panel">
+        <div class="privacy-grid">
+          <div>
+            <span class="kicker" data-en="Privacy" data-ko="개인정보">Privacy</span>
+            <h2 data-en="Your face never leaves the phone" data-ko="얼굴은 폰 밖으로 나가지 않습니다">Your face never leaves the phone</h2>
+            <div class="stat">
+              <span class="big">0</span>
+              <span class="cap" data-en="internet-related permissions<br>in the merged manifest" data-ko="병합된 매니페스트의<br>인터넷 관련 권한">internet-related permissions<br>in the merged manifest</span>
+            </div>
+            <p data-en="The ML Kit face model ships inside the APK (the bundled artifact, not the Play Services variant), so there is no model download and no first-run network call. Camera frames are processed in memory and never written or uploaded." data-ko="ML Kit 얼굴 모델이 APK 안에 들어 있습니다(Play Services 판이 아닌 번들판). 모델 내려받기도, 첫 실행 네트워크 호출도 없습니다. 카메라 프레임은 메모리에서만 처리되고 저장·전송되지 않습니다.">The ML Kit face model ships inside the APK (the bundled artifact, not the Play Services variant), so there is no model download and no first-run network call. Camera frames are processed in memory and never written or uploaded.</p>
+            <p data-en="The accessibility service can draw and tap, but <strong>cannot read window content</strong> — <code style='font-family:var(--mono);font-size:12.5px;color:#8AF3D2'>canRetrieveWindowContent=&quot;false&quot;</code>. No analytics, no ads, no crash reporting." data-ko="접근성 서비스는 그리기와 터치는 하지만 <strong>화면 내용은 읽지 못합니다</strong> — <code style='font-family:var(--mono);font-size:12.5px;color:#8AF3D2'>canRetrieveWindowContent=&quot;false&quot;</code>. 분석 도구도, 광고도, 크래시 수집도 없습니다.">The accessibility service can draw and tap, but <strong>cannot read window content</strong> — <code style="font-family:var(--mono);font-size:12.5px;color:#8AF3D2">canRetrieveWindowContent="false"</code>. No analytics, no ads, no crash reporting.</p>
+          </div>
+          <div>
+            <ul class="perm-list">
+              <li><span class="no">Not used</span><span data-en="INTERNET · ACCESS_NETWORK_STATE — removed with tools:node=remove" data-ko="INTERNET · ACCESS_NETWORK_STATE — tools:node=remove 로 제거">INTERNET · ACCESS_NETWORK_STATE — removed with tools:node=remove</span></li>
+              <li><b>Camera</b><span data-en="reads head pose and mouth shape on the device" data-ko="기기 안에서 고개 자세와 입 모양을 읽음">reads head pose and mouth shape on the device</span></li>
+              <li><b>Accessibility</b><span data-en="draws the cursor above apps, performs the tap" data-ko="앱 위에 커서를 그리고 터치를 실행">draws the cursor above apps, performs the tap</span></li>
+              <li><b>Foreground service</b><span data-en="type camera, keeps tracking outside the app" data-ko="camera 타입, 앱 밖에서도 추적 유지">type camera, keeps tracking outside the app</span></li>
+              <li><b>Notifications</b><span data-en="the ongoing tracking notification (Android 13+)" data-ko="추적 중 상시 알림(Android 13+)">the ongoing tracking notification (Android 13+)</span></li>
+            </ul>
+            <div class="code-card" aria-label="manifest snippet">
+<span class="cmt">&lt;!-- libraries add these; Face Mouse removes them --&gt;</span><br>
+&lt;<span class="tag">uses-permission</span> <span class="attr">android:name</span>=<span class="val">"android.permission.INTERNET"</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="attr">tools:node</span>=<span class="val">"remove"</span> /&gt;
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section class="section" id="stack">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-en="Tech stack" data-ko="기술 스택">Tech stack</span>
+        <h2 data-en="Small, testable, no magic" data-ko="작고, 검증되고, 군더더기 없이">Small, testable, no magic</h2>
+        <p data-en="Plain Java with a pure-Java core, one camera library, one ML library. Every filter and gesture rule is a JVM unit test." data-ko="순수 자바 코어, 카메라 라이브러리 하나, ML 라이브러리 하나. 모든 필터와 제스처 규칙이 JVM 단위 테스트로 검증됩니다.">Plain Java with a pure-Java core, one camera library, one ML library. Every filter and gesture rule is a JVM unit test.</p>
+      </div>
+      <div class="stack-list">
+        <span class="pill"><i></i>Java 8</span>
+        <span class="pill"><i></i>CameraX 1.4</span>
+        <span class="pill alt"><i></i>ML Kit Face Detection 16.1 (bundled)</span>
+        <span class="pill alt"><i></i>AccessibilityService · dispatchGesture</span>
+        <span class="pill"><i></i>One-Euro Filter</span>
+        <span class="pill warm"><i></i>Robolectric 4.14</span>
+        <span class="pill warm"><i></i>99 unit tests</span>
+        <span class="pill"><i></i>Gradle 8.13 · AGP 8.13.2</span>
+        <span class="pill"><i></i>MIT License</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section class="section" id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker" data-en="Install" data-ko="설치">Install</span>
+        <h2 data-en="Three steps to a hands-free phone" data-ko="손을 쓰지 않는 폰까지 세 단계">Three steps to a hands-free phone</h2>
+        <p data-en="Android 8.0 or newer, front camera, and a stand. No account, no sign-in, no data collection." data-ko="Android 8.0 이상, 전면 카메라, 거치대 하나면 됩니다. 계정도 로그인도, 데이터 수집도 없습니다.">Android 8.0 or newer, front camera, and a stand. No account, no sign-in, no data collection.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="n">1</div>
+          <h3 data-en="Download and open the APK" data-ko="APK를 내려받아 엽니다">Download and open the APK</h3>
+          <p data-en="Grab face-mouse-v1.0.3.apk from Releases, allow install from this source, and open Face Mouse." data-ko="Releases 에서 face-mouse-v1.0.3.apk 를 받고 이 출처 허용을 선택한 뒤 앱을 엽니다.">Grab <code>face-mouse-v1.0.3.apk</code> from Releases, allow install from this source, and open Face Mouse.</p>
+        </div>
+        <div class="step">
+          <div class="n">2</div>
+          <h3 data-en="Allow camera and accessibility" data-ko="카메라와 접근성을 켭니다">Allow camera and accessibility</h3>
+          <p data-en="Tap the Camera card to allow it, then the Accessibility card to enable the Face Mouse service." data-ko="카메라 카드를 탭해 허용하고, 접근성 카드를 탭해 얼굴 마우스 서비스를 켭니다.">Tap the Camera card to allow it, then the Accessibility card to enable the Face Mouse service.</p>
+        </div>
+        <div class="step">
+          <div class="n">3</div>
+          <h3 data-en="Prop it up and press on" data-ko="세워 두고 전원을 켭니다">Prop it up and press on</h3>
+          <p data-en="Set the phone on a stand, press the power toggle, hold your head comfortably, then move to aim and open-close your mouth to click." data-ko="폰을 거치대에 세우고 전원 토글을 누른 뒤 편한 자세를 잡습니다. 고개로 조준하고 입을 벌렸다 다물면 클릭됩니다.">Set the phone on a stand, press the power toggle, hold your head comfortably, then move to aim and open-close your mouth to click.</p>
+        </div>
+      </div>
+      <div class="install-note">
+        <span aria-hidden="true">✓</span>
+        <span data-en="Direct link:" data-ko="바로 받기:">Direct link:</span>
+        <a href="https://github.com/netgamer/face-mouse/releases/latest/download/face-mouse-v1.0.3.apk" style="text-decoration:underline">face-mouse-v1.0.3.apk</a>
+        <span style="color:#5C8A79" data-en="· release notes and checksum on GitHub" data-ko="· 릴리즈 노트와 체크섬은 GitHub에">· release notes and checksum on GitHub</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <img src="assets/face-mouse-v4-icon.png" alt="">
+          <span>Face Mouse</span>
+        </div>
+        <p class="footer-note" data-en="An assistive input app for Android. MIT licensed, built in the open." data-ko="안드로이드를 위한 보조 입력 앱입니다. MIT 라이선스, 공개 개발.">An assistive input app for Android. MIT licensed, built in the open.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/netgamer/face-mouse">GitHub</a>
+        <a href="https://github.com/netgamer/face-mouse/releases/latest" data-en="Releases" data-ko="릴리즈">Releases</a>
+        <a href="https://github.com/netgamer/face-mouse/blob/main/README.ko.md" data-en="README (한국어)" data-ko="README (한국어)">README (한국어)</a>
+        <a href="https://github.com/netgamer/face-mouse/blob/main/LICENSE" data-en="MIT License" data-ko="MIT 라이선스">MIT License</a>
+        <a href="https://github.com/netgamer/face-mouse/issues" data-en="Issues" data-ko="이슈">Issues</a>
+      </div>
+    </div>
+    <p class="footer-note">© 2026 netgamer · <span data-en="Not affiliated with Google or ML Kit; Android and ML Kit are trademarks of Google LLC." data-ko="Google 및 ML Kit과 무관합니다. Android와 ML Kit은 Google LLC의 상표입니다.">Not affiliated with Google or ML Kit; Android and ML Kit are trademarks of Google LLC.</span></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var els = document.querySelectorAll('[data-en]');
+  var buttons = document.querySelectorAll('[data-setlang]');
+  var titles = {
+    en: 'Face Mouse — hands-free Android cursor driven by head and mouth',
+    ko: '얼굴 마우스 — 고개와 입으로 쓰는 안드로이드 커서'
+  };
+  var descriptions = {
+    en: 'Open-source Android app that turns head movement into a cursor and a mouth gesture into a click. 100% on-device ML Kit, zero internet permission, MIT licensed.',
+    ko: '고개 움직임을 커서로, 입 벌림을 클릭으로 바꾸는 오픈소스 안드로이드 앱. 100% 온디바이스 ML Kit, 인터넷 권한 없음, MIT 라이선스.'
+  };
+
+  function setLang(lang) {
+    if (lang !== 'ko' && lang !== 'en') lang = 'en';
+    document.documentElement.lang = lang;
+    document.documentElement.setAttribute('data-lang', lang);
+    Array.prototype.forEach.call(els, function (el) {
+      var v = el.getAttribute('data-' + lang);
+      if (v !== null) el.innerHTML = v;
+    });
+    Array.prototype.forEach.call(buttons, function (b) {
+      b.classList.toggle('active', b.getAttribute('data-setlang') === lang);
+    });
+    document.title = titles[lang];
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute('content', descriptions[lang]);
+    try { localStorage.setItem('fm-lang', lang); } catch (e) {}
+  }
+
+  Array.prototype.forEach.call(buttons, function (b) {
+    b.addEventListener('click', function () { setLang(b.getAttribute('data-setlang')); });
+  });
+
+  var saved = null;
+  try { saved = localStorage.getItem('fm-lang'); } catch (e) {}
+  var initial = saved || ((navigator.language || 'en').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en');
+  setLang(initial);
+})();
+</script>
+</body>
+</html>

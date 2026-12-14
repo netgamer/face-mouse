@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 팁 카드: 따뜻한 파스텔 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFF8EC" />
+    <corners android:radius="20dp" />
+    <stroke android:width="1dp" android:color="#F7E6C8" />
+</shape>

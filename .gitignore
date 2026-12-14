@@ -1,0 +1,37 @@
+# Gradle / Android build output
+.gradle/
+build/
+gradle-build/
+out/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Signing material — never commit these
+keystore/
+*.jks
+*.keystore
+*.p12
+*.pepk
+keystore.properties
+local.properties
+
+# Built application packages
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# IDE / editor
+.idea/
+.vscode/
+*.iml
+*.hprof
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

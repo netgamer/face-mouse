@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 오버레이 조작 패널 -->
+    <item name="panel_zero_button" type="id" />
+    <item name="panel_pause_button" type="id" />
+    <item name="panel_stop_button" type="id" />
+    <item name="panel_item_icon" type="id" />
+    <item name="panel_item_label" type="id" />
+</resources>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">얼굴 마우스</string>
+
+    <!-- 상단 헤더 -->
+    <string name="status_idle">대기 중</string>
+    <string name="status_running">실행 중</string>
+
+    <!-- 홈 · 히어로 -->
+    <string name="hero_title_running">얼굴 마우스가 켜져 있어요</string>
+    <string name="hero_title_ready">사용 준비가 완료됐어요</string>
+    <string name="hero_title_need">권한 설정이 필요해요</string>
+    <string name="hero_sub_running">고개로 커서를 옮기고, 입을 벌렸다 다물면 클릭돼요.</string>
+    <string name="hero_sub_ready">아래 토글을 누르면 다른 앱 위에도 커서가 나타나요.</string>
+    <string name="hero_sub_need">카메라 허용과 접근성을 켜면 바로 시작할 수 있어요.</string>
+    <string name="power_caption_on">누르면 꺼져요</string>
+    <string name="power_caption_off">누르면 시작돼요</string>
+    <string name="power_caption_need">카메라를 허용하면 켤 수 있어요</string>
+    <string name="power_caption_a11y">접근성을 켜면 다른 앱 위에서도 보여요</string>
+    <string name="chip_camera">카메라</string>
+    <string name="chip_a11y">접근성</string>
+    <string name="chip_mouth">입 감지</string>
+
+    <!-- 홈 · 벤토 카드 -->
+    <string name="card_camera">카메라</string>
+    <string name="card_a11y">접근성</string>
+    <string name="card_mouth">입 벌림</string>
+    <string name="card_click">클릭</string>
+    <string name="state_allowed">허용됨</string>
+    <string name="state_needed">필요</string>
+    <string name="state_on">켜짐</string>
+    <string name="state_off">꺼짐</string>
+    <string name="tap_camera">탭하여 허용</string>
+    <string name="cam_hint_ok">얼굴 추적에 쓰여요</string>
+    <string name="tap_a11y">탭하여 설정 열기</string>
+    <string name="a11y_hint_ok">다른 앱 위에서도 떠요</string>
+    <string name="mouth_threshold">기준 %1$s</string>
+    <string name="mouth_threshold_state">기준 %1$s · %2$s</string>
+    <string name="click_count">%1$d회</string>
+    <string name="click_angles">좌우 %1$d° · 상하 %2$d°</string>
+    <string name="tip_home">설거지할 때 폰을 세워두고, 고개로 이동한 뒤 입을 아~ 벌렸다 다물면 클릭!</string>
+
+    <!-- 홈 · 3단계 -->
+    <string name="step1">폰을 세워요</string>
+    <string name="step2">고개로 이동</string>
+    <string name="step3">입 벌렸다 다물기</string>
+
+
+    <!-- 하단 탭 -->
+    <string name="tab_home">홈</string>
+    <string name="tab_test">테스트</string>
+    <string name="tab_settings">설정</string>
+
+    <!-- 테스트 탭 -->
+    <string name="test_title">실시간 커서 테스트</string>
+    <string name="test_sub">폰을 세워 두고 고개를 움직여 보세요. 점이 따라오면 정상이에요.</string>
+    <string name="stat_mouth">입 벌림</string>
+    <string name="stat_threshold">기준값</string>
+    <string name="stat_click">클릭</string>
+    <string name="test_pad_looking">얼굴을 찾는 중</string>
+    <string name="test_line">좌우 %1$d° · 상하 %2$d° · 커서 %3$d%%, %4$d%%</string>
+    <string name="test_line_idle">카메라를 허용하고 [시작]을 누르면 여기에 각도가 표시돼요.</string>
+    <string name="test_tip">입을 벌렸다 다물면 클릭 1회.\n잘 안 되면 설정에서 민감도를 낮춰요.</string>
+
+    <!-- 설정 탭 -->
+    <string name="settings_title">설정</string>
+    <string name="settings_sub">고개 움직임과 클릭 감도를 내게 맞춰요.</string>
+    <string name="section_motion">움직임</string>
+    <string name="section_direction">방향</string>
+    <string name="label_sensitivity">커서 속도</string>
+    <string name="label_smoothing">떨림 방지</string>
+    <string name="label_mouth">입 벌림 민감도</string>
+    <string name="desc_mouth">이만큼 벌렸다 닫아야 클릭</string>
+    <string name="value_sensitivity">%1$.1f배</string>
+    <string name="value_percent">%1$d%%</string>
+    <string name="value_ratio">%1$.3f</string>
+    <string name="switch_mirror">좌우 반전</string>
+    <string name="switch_flip">상하 반전</string>
+    <string name="desc_mirror">고개를 돌린 방향의 반대로 움직여요</string>
+    <string name="desc_flip">위아래 움직임을 반대로 바꿔요</string>
+    <string name="btn_restore">기본값 복원</string>
+    <string name="toast_restored">설정을 기본값으로 되돌렸어요</string>
+    <string name="footer_version">얼굴 마우스 v1.0.3</string>
+    <string name="footer_privacy">카메라 영상은 기기 안에서만 처리되고 저장되지 않아요.</string>
+
+    <!-- 입 벌림 상태 -->
+    <string name="mouth_state_click">클릭!</string>
+    <string name="mouth_state_open">벌림</string>
+    <string name="mouth_state_mid">여는 중</string>
+    <string name="mouth_state_closed">다뭄</string>
+    <string name="mouth_state_idle">대기</string>
+    <string name="ratio_unknown">—</string>
+
+    <!-- 권한/안내 -->
+    <string name="badge_ok">허용됨</string>
+    <string name="btn_start">시작하기</string>
+
+    <!-- 알림 -->
+    <string name="notif_channel_name">얼굴 추적</string>
+    <string name="notif_channel_desc">다른 앱을 쓰는 동안에도 카메라로 고개를 추적합니다.</string>
+    <string name="notif_title">얼굴 마우스 동작 중</string>
+    <string name="notif_text">입을 벌렸다 닫으면 커서 자리를 클릭해요</string>
+
+    <!-- 접근성 서비스 -->
+    <string name="a11y_label">얼굴 마우스</string>
+    <string name="a11y_description">전면 카메라로 고개 움직임을 읽어 화면 위에 커서를 그리고, 입을 벌렸다 닫으면 그 자리를 터치합니다. 화면 내용을 읽거나 저장하지 않습니다.</string>
+
+    <!-- 오버레이 패널 -->
+    <string name="panel_zero">영점</string>
+    <string name="panel_pause">정지</string>
+    <string name="panel_resume">재개</string>
+    <string name="panel_stop">종료</string>
+
+    <!-- 토스트 -->
+    <string name="toast_zeroed">영점을 지금 자세로 맞췄어요</string>
+    <string name="toast_paused">커서를 잠시 멈췄어요</string>
+    <string name="toast_resumed">다시 움직여요</string>
+    <string name="toast_stopped">얼굴 마우스를 껐어요</string>
+    <string name="toast_need_camera">카메라 권한이 필요해요</string>
+    <string name="toast_starting">고개를 편하게 든 자세가 화면 중앙이 돼요</string>
+</resources>
